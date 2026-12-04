@@ -36,6 +36,15 @@ receivers:
     protocols:
       http:
         endpoint: 0.0.0.0:4319
+  # Claude Code's own traces (not a seed): published on the host as 4317
+  # (gRPC) and 4318 (HTTP). Kept apart from `otlp` so the synthetic agent's
+  # pipelines, and the ground truth about them, are untouched.
+  otlp/claude:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4320
 
 processors:
   # Sets a metric label (tvt S7 item 9, label rules): deployment_environment
@@ -81,6 +90,11 @@ exporters:
   otlp_http/loki:
     endpoint: http://loki:3100/otlp
   nop: {}
+  # Tempo, the lab's trace backend (traces/claude only).
+  otlp_grpc/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
   # The cold tier (tvt S10 item 3, pipelines[].cold): a stand-in for an
   # archive, as Fluent Bit's file output and Alloy's loki.echo are. Nothing
   # exports here until tvt's level-tier block adds logs/tvt-tier.
@@ -103,6 +117,10 @@ service:
       receivers: [otlp]
       processors: [transform/lint, batch]
       exporters: [routing/tools]
+    # Claude Code's spans -> Tempo. Not a seed: ground truth ignores it.
+    traces/claude:
+      receivers: [otlp/claude]
+      exporters: [otlp_grpc/tempo]
     traces/tools:
       receivers: [routing/tools]
       exporters: [nop]

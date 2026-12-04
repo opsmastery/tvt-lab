@@ -75,6 +75,8 @@ validate:
 		docker.io/fluent/fluent-bit:5.2.0 -c /fluent-bit/etc/fluent-bit.yaml --dry-run
 	podman run --rm -v ./otelcol/config.yaml:/etc/otelcol/config.yaml:ro \
 		docker.io/otel/opentelemetry-collector-contrib:0.165.0 validate --config=/etc/otelcol/config.yaml --feature-gates=pkg.ottl.functions.enableExperimental
+	podman run --rm -v ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro \
+		docker.io/grafana/tempo:2.10.10 -config.file=/etc/tempo/tempo.yaml -config.verify=true
 	for o in local cloud; do \
 		podman run --rm -e TVT_LAB_SPANS_DROP_REGEX=tvt_lab_env_no_such_metric \
 			-v ./alloy/config.alloy:/run/alloy/config.alloy:ro \
