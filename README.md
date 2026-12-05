@@ -13,7 +13,8 @@ A Podman-based Grafana stack seeded with **known telemetry waste** and **known d
 | node-exporter | 9100 | Hundreds of metrics, two of them used |
 | shop | 8080 | Seeded Python app: used, alert-only, stale and wasted metrics, plus info/debug/audit logs |
 | Fluent Bit 5.2 | | Tails the shop's debug log file and ships it to Loki: the lab's second log pipeline (tvt S7) |
-| OTel Collector 0.165 | | Receives the synthetic coding agent's OTLP: metrics to Prometheus, logs to Loki, traces to nop (tvt S7) |
+| OTel Collector 0.165 | 4317, 4318 | Receives the synthetic coding agent's OTLP: metrics to Prometheus, logs to Loki, traces to nop (tvt S7). Ports 4317 (gRPC) and 4318 (HTTP) are a separate `otlp/claude` receiver for Claude Code's traces, published on all interfaces |
+| Tempo 2.10 | 3200 | Trace backend for Claude Code's spans (`traces/claude` pipeline), 7 days of local storage, Tempo datasource in Grafana. Not scraped, so it adds nothing to the ground truth |
 | genai-agent | | Synthetic coding-agent telemetry on the GenAI conventions, every content flag on; all made up (tvt S7) |
 | viewer | | Replays Shop Overview panel queries through Grafana with dashboard/panel headers, plus occasional ad hoc queries |
 | Mimir 2.16 | 9009 | Optional (`make up-mimir`): remote-write target, cardinality API, query-frontend logging |
@@ -70,6 +71,22 @@ See [`ground-truth.yaml`](ground-truth.yaml). In short:
 - **Used:** the Shop Overview panels, plus one ad hoc node-memory query.
 - **The /healthz scenario:** a simulated fleet of probers hits `/healthz` 30 times a second. Pass rate is tracked in metrics (panel 7), and every successful check is also logged into the same info stream as real traffic, where it makes up about 64% of the bytes. tvt should report that pattern with its cost and hand the line-level cut to [zeroreads](https://github.com/Bisman-Singh/zeroreads), not drop or reroute the stream. zeroreads can be pointed at the lab to prove the cut; panel 8 (log lines per second) is the value change it should respect. Loki's pattern ingester is on, so `curl -G localhost:3100/loki/api/v1/patterns --data-urlencode 'query={app="shop", component="api"}' --data-urlencode "start=$(date -v-1H +%s)"` shows the patterns.
 - **Waste:** 960 `shop_cache_*` series, high-cardinality feature-flag counters, `_created` series, a recording rule nobody uses, most node-exporter metrics, the `user_id` label on cart operations, and the debug log stream (about 88% of log bytes).
+
+## Claude Code traces
+
+Claude Code can export OpenTelemetry traces (beta) to the lab: spans for each prompt, model request, tool call and hook, viewed in Grafana's Tempo datasource (Explore, search `service.name = claude-code`). Set this in the shell that runs `claude`:
+
+```sh
+export CLAUDE_CODE_ENABLE_TELEMETRY=1
+export CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1   # traces are beta
+export OTEL_TRACES_EXPORTER=otlp
+export OTEL_METRICS_EXPORTER=none              # keep Claude Code's series and events out of the lab
+export OTEL_LOGS_EXPORTER=none
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://<lab-host>:4318
+```
+
+Metrics and logs are off on purpose: they would add `claude_code_*` series and a log stream that `ground-truth.yaml` knows nothing about. The receiver is unauthenticated OTLP on `0.0.0.0` (with Grafana on 3000, the only published ports that are not loopback): use it on a trusted network, or change the binding in `compose.yaml` to `127.0.0.1` and tunnel `ssh -L 4318:localhost:4318`. The synthetic agent's receiver (container port 4318) is not published, and its spans still go to nop.
 
 ## Versions
 

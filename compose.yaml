@@ -7,7 +7,9 @@
 # Image names are fully qualified so Podman never prompts for short-name resolution.
 
 # Ports are published on 127.0.0.1 only: Grafana runs with admin/admin. To reach
-# the lab from another machine, change the bindings deliberately.
+# the lab from another machine, change the bindings deliberately. The
+# exceptions are Grafana (3000) and otelcol's OTLP receiver for Claude Code
+# traces (4317/4318), both on 0.0.0.0: see those services.
 
 name: tvt-lab
 
@@ -63,7 +65,9 @@ services:
 
   grafana:
     image: docker.io/grafana/grafana:12.1.0
-    ports: ["127.0.0.1:3000:3000"]
+    # All interfaces (Dec 4, 2026), so the lab's Grafana is reachable from the
+    # LAN. It still runs admin/admin: trusted network only, or bind 127.0.0.1.
+    ports: ["0.0.0.0:3000:3000"]
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
@@ -85,7 +89,7 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
-    depends_on: [prometheus, loki]
+    depends_on: [prometheus, loki, tempo]
     restart: unless-stopped
 
   node-exporter:
@@ -184,14 +188,47 @@ services:
     # transform/lint's ToValidUTF8 seed needs (tvt S8).
     command: ["--config=/etc/otelcol/config.yaml", "--feature-gates=pkg.ottl.functions.enableExperimental"]
     # Its own metrics, for tvt's savings ledger (tvt S11 item 4).
-    ports: ["127.0.0.1:8888:8888"]
+    #
+    # 4317 (gRPC) and 4318 (HTTP) are the `otlp/claude` receiver, published on
+    # ALL interfaces so Claude Code on another machine can send traces here
+    # (traces/claude -> Tempo). There is no auth on OTLP: keep this on a
+    # trusted network, or bind 127.0.0.1 and use an SSH tunnel. Container
+    # port 4318 stays the synthetic agent's receiver, internal only.
+    ports:
+      - "127.0.0.1:8888:8888"
+      - "0.0.0.0:4317:4317"
+      - "0.0.0.0:4318:4320"
     # The image has no /tmp; the file/cold exporter writes /tmp/cold.json
     # (tvt-lab #46), so a level tier that routes to it needs one.
     tmpfs: [/tmp]
     volumes:
       - ./otelcol/config.yaml:/etc/otelcol/config.yaml:ro
-    depends_on: [prometheus, loki]
+    depends_on: [prometheus, loki, tempo]
     restart: unless-stopped
+
+  tempo:
+    # Trace backend (Claude Code's spans via otelcol traces/claude). Not
+    # scraped by Prometheus and not shipped to Loki, so it adds no series or
+    # streams to the lab's ground truth. Query it through Grafana (Tempo
+    # datasource) or http://127.0.0.1:3200.
+    image: docker.io/grafana/tempo:2.10.10
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    ports: ["127.0.0.1:3200:3200"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    # Tempo runs as UID 10001; the shared volume's root must be theirs.
+    depends_on:
+      tempo-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  tempo-init:
+    image: docker.io/library/busybox:1.37.0
+    command: ["chown", "-R", "10001:10001", "/var/tempo"]
+    volumes:
+      - tempo-data:/var/tempo
+    restart: "no"
 
   genai-agent:
     # Synthetic coding-agent telemetry on the GenAI conventions (tvt S7):
@@ -274,3 +311,4 @@ volumes:
   alloy-data:
   shop-logs:
   fluent-bit-data:
+  tempo-data:
