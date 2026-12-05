@@ -86,7 +86,7 @@ export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://<lab-host>:4318
 ```
 
-Metrics and logs are off on purpose: they would add `claude_code_*` series and a log stream that `ground-truth.yaml` knows nothing about. The receiver is unauthenticated OTLP on `0.0.0.0` (the only published port that is not loopback): use it on a trusted network, or change the binding in `compose.yaml` to `127.0.0.1` and tunnel `ssh -L 4318:localhost:4318`. The synthetic agent's receiver (container port 4318) is not published, and its spans still go to nop.
+Metrics and logs are off on purpose: they would add `claude_code_*` series and a log stream that `ground-truth.yaml` knows nothing about. The receiver is unauthenticated OTLP on `0.0.0.0` (with Grafana on 3000, the only published ports that are not loopback): use it on a trusted network, or change the binding in `compose.yaml` to `127.0.0.1` and tunnel `ssh -L 4318:localhost:4318`. The synthetic agent's receiver (container port 4318) is not published, and its spans still go to nop.
 
 ## Versions
 

@@ -7,9 +7,9 @@
 # Image names are fully qualified so Podman never prompts for short-name resolution.
 
 # Ports are published on 127.0.0.1 only: Grafana runs with admin/admin. To reach
-# the lab from another machine, change the bindings deliberately. The one
-# exception is otelcol's OTLP receiver for Claude Code traces (4317/4318 on
-# 0.0.0.0, see the otelcol service).
+# the lab from another machine, change the bindings deliberately. The
+# exceptions are Grafana (3000) and otelcol's OTLP receiver for Claude Code
+# traces (4317/4318), both on 0.0.0.0: see those services.
 
 name: tvt-lab
 
@@ -65,7 +65,9 @@ services:
 
   grafana:
     image: docker.io/grafana/grafana:12.1.0
-    ports: ["127.0.0.1:3000:3000"]
+    # All interfaces (Dec 4, 2026), so the lab's Grafana is reachable from the
+    # LAN. It still runs admin/admin: trusted network only, or bind 127.0.0.1.
+    ports: ["0.0.0.0:3000:3000"]
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
