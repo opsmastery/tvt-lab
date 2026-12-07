@@ -112,6 +112,9 @@ services:
       LOKI_URL: http://alloy:3500
       RECONCILER_LOKI_URL: http://loki:3100
       OTLP_TRACES_URL: http://alloy:4318/v1/traces   # span metrics that overflow (alloy/config.alloy)
+      # The same spans, copied to Tempo for trace queries (not a seed; Tempo
+      # isn't scraped or shipped to Loki). SHOP_TEMPO_TRACES_URL= turns it off.
+      TEMPO_TRACES_URL: ${SHOP_TEMPO_TRACES_URL-http://tempo:4318/v1/traces}
       REQUESTS_PER_SECOND: "20"
       HEALTHCHECKS_PER_SECOND: "30"   # /healthz scenario: probers x replicas
       INVENTORY_SYNC: ${INVENTORY_SYNC:-ok}   # ok | stale | missing: fires ShopInventorySyncMissing
@@ -120,6 +123,8 @@ services:
       - shop-logs:/var/log/shop
     depends_on:
       alloy:
+        condition: service_started
+      tempo:
         condition: service_started
       shop-logs-init:
         condition: service_completed_successfully
@@ -207,7 +212,8 @@ services:
     restart: unless-stopped
 
   tempo:
-    # Trace backend (Claude Code's spans via otelcol traces/claude). Not
+    # Trace backend: Claude Code's spans (otelcol traces/claude, gRPC) and a
+    # copy of the shop's request spans (TEMPO_TRACES_URL, OTLP/HTTP). Not
     # scraped by Prometheus and not shipped to Loki, so it adds no series or
     # streams to the lab's ground truth. Query it through Grafana (Tempo
     # datasource) or http://127.0.0.1:3200.

@@ -102,6 +102,10 @@ RECONCILER_ERROR_LINE = "reconcile failed: ledger upstream unavailable, will ret
 
 # OTLP/HTTP traces endpoint (Alloy's otelcol.receiver.otlp); empty: no traces.
 OTLP_TRACES_URL = os.environ.get("OTLP_TRACES_URL", "")
+# A copy of the same spans, straight to Tempo (OTLP/HTTP), for trace queries
+# (Incident Replay Bench captures). Not a pipeline and not a seed: Tempo is
+# neither scraped nor shipped to Loki. Empty: no copy.
+TEMPO_TRACES_URL = os.environ.get("TEMPO_TRACES_URL", "")
 CUSTOMERS = [f"c-{n:04d}" for n in range(int(os.environ.get("CUSTOMERS", "500")))]
 
 ROUTES = ["/", "/products", "/product/:id", "/cart", "/checkout", "/search", "/account"]
@@ -223,9 +227,10 @@ tracer = None
 
 
 def init_tracing():
-    """Spans over OTLP/HTTP to OTLP_TRACES_URL, batched; none when unset."""
+    """Spans over OTLP/HTTP to OTLP_TRACES_URL and TEMPO_TRACES_URL, batched; none when both are unset."""
     global tracer
-    if not OTLP_TRACES_URL:
+    endpoints = [url for url in (OTLP_TRACES_URL, TEMPO_TRACES_URL) if url]
+    if not endpoints:
         return
     from opentelemetry import trace
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -234,7 +239,8 @@ def init_tracing():
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
     provider = TracerProvider(resource=Resource.create({"service.name": "shop"}))
-    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=OTLP_TRACES_URL)))
+    for url in endpoints:
+        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=url)))
     trace.set_tracer_provider(provider)
     tracer = trace.get_tracer("tvt-lab-shop")
 
