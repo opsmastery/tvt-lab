@@ -16,6 +16,16 @@ datasources:
     access: proxy
     url: http://loki:3100
 
+  # Claude Code's traces (otelcol traces/claude).
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    jsonData:
+      nodeGraph:
+        enabled: true
+
   # Only reachable when started with `make up-mimir`.
   - name: Mimir
     uid: mimir
