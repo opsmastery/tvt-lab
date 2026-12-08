@@ -105,3 +105,6 @@ gaps:
     - source: pipelines
       match: sets labels tvt doesn't place a removal around
       reason: seeded rewrites (instance_pod in Alloy, deployment.environment in the Collector); tvt holds those removals
+    - source: pipelines
+      match: opsmk-telemetrygen
+      reason: not tvt-lab's, a load generator outside this repo writes to the lab's Loki, so no pipeline here can claim it
