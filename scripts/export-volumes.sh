@@ -30,6 +30,7 @@ running=$(podman ps -q --filter "label=com.docker.compose.project=$PROJECT")
 if [ -n "$running" ]; then
   echo "export: stopping the lab's containers (kind cluster untouched)"
   # Stop writers first so the TSDB, Loki and Mimir close their WAL cleanly.
+  # shellcheck disable=SC2086 # one container ID per word: splitting is intended
   podman stop --time 60 $running >/dev/null
 fi
 

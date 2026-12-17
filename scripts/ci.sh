@@ -12,5 +12,10 @@ for f in scripts/*.sh; do [ -e "$f" ] && bash -n "$f"; done
 if command -v shellcheck >/dev/null 2>&1; then step "shellcheck"; shellcheck scripts/*.sh; else echo "shellcheck not installed; skipped"; fi
 step "compose files parse"
 CT="$(command -v podman || command -v docker || true)"
-if [ -n "$CT" ]; then for f in $(find . -maxdepth 2 \( -name 'compose*.y*ml' -o -name 'docker-compose*.y*ml' \) -not -path './.git/*'); do "$CT" compose -f "$f" config -q || true; done; fi
+if [ -n "$CT" ]; then
+  find . -maxdepth 2 \( -name 'compose*.y*ml' -o -name 'docker-compose*.y*ml' \) -not -path './.git/*' -print0 |
+    while IFS= read -r -d '' f; do echo "$f"; LAB_LOGS="${LAB_LOGS:-$PWD/lab-logs}" "$CT" compose -f "$f" config -q; done
+else
+  echo "podman or docker not installed; compose check skipped"
+fi
 printf "\nlocal CI passed\n"
