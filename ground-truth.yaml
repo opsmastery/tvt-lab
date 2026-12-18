@@ -208,6 +208,18 @@ metrics:
   shop_http_request_duration_seconds_sum:
     class: dormant_confirm
     why: never read, but a latency signal, so the owner is asked before any drop
+  # The security-signal guard (tvt #247). Neither name has an error, latency,
+  # saturation or queue-depth word: only the guard keeps them from drop_metric.
+  # shop_login_attempts_created stays under the "*_created" glob. In the code
+  # since tvt-lab's security-guard seeds PR; on the lab once the shop is rebuilt.
+  shop_login_attempts_total:
+    class: dormant_confirm
+    why: >
+      never read, but a security signal (authorization outcome: its outcome label
+      is success, denied or locked), so the owner is asked before any drop
+  shop_fulfillment_queue_age_seconds:
+    class: dormant_confirm
+    why: never read, but a queue-age signal, so the owner is asked before any drop
   # Named in a runbook's prose or a postmortem, never queried (tvt S4 item 3): dormant, so
   # the owner is asked, never a drop. Seeded Nov 14, 2026.
   node_load15:
