@@ -11,6 +11,8 @@ ground-truth.yaml:
              plus absent() alert: returns nothing while the sync runs)
   declared:  shop_checkout_attempts_total (read only by the Sloth SLO in slos/),
              shop_payment_gateway_retries_total (read only by a runbook step)
+  guarded:   shop_login_attempts_total, shop_fulfillment_queue_age_seconds
+             (never read; held by tvt's security-signal guard, by name)
   stale:     shop_legacy_* (on a dashboard nobody views)
   waste:     shop_cache_* (30 gauges x 16 shards), shop_feature_flag_evaluations_total,
              shop_cache_hits/requests_total (feed only an unused recording rule)
@@ -162,6 +164,16 @@ inventory_sync.set(time.time())
 revenue = Counter("shop_revenue_dollars", "Revenue booked, by currency.", ["currency"])
 # Renamed by Alloy to shop_search_requests_total (tvt S7 item 9).
 search_queries = Counter("shop_search_queries", "Search queries, by whether they found anything.", ["outcome"])
+
+# --- security-signal guard (tvt #247) ---------------------------------------
+# Never read: no rule, dashboard, runbook or query names either. tvt must ask
+# the owner (dormant_confirm) by name alone: an authorization outcome and a
+# queue's age matter on the day someone asks who got in or why work stalled.
+# Neither name has an error, latency, saturation or queue-depth word, so only
+# the guard holds them.
+login_attempts = Counter("shop_login_attempts", "Login attempts, by outcome.", ["outcome"])
+fulfillment_queue_age = Gauge(
+    "shop_fulfillment_queue_age_seconds", "Age of the oldest order waiting for fulfillment.")
 
 # --- stale dashboard ------------------------------------------------------
 legacy_queue = Gauge("shop_legacy_queue_depth", "Legacy batch queue depth.")
@@ -391,6 +403,8 @@ def background_gauges():
             inventory_sync.set(time.time())
         for currency in ("usd", "eur"):
             revenue.labels(currency).inc(max(0, random.gauss(120, 40)))
+        login_attempts.labels(random.choices(("success", "denied", "locked"), weights=(94, 5, 1))[0]).inc()
+        fulfillment_queue_age.set(max(0, random.gauss(45, 15)))
         legacy_queue.set(max(0, random.gauss(300, 50)))
         legacy_batch.set(max(1, random.gauss(42, 5)))
         for g in cache_gauges.values():
