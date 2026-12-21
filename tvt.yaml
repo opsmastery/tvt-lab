@@ -4,6 +4,11 @@
 # checkout as every pipeline's repo. tvt's frozen fixtures keep their own
 # copy (tvt testdata/bench/*/tvt-lab.yaml).
 pricecard: grafana-cloud
+# The lab's logs start when its containers do, so they cover only part of a
+# 30-day window. tvt holds every drop until each log that could show a read
+# covers min_coverage of the window (default 0.9); this low value keeps the
+# lab's scans proposing changes for the test plan. Needs tvt v0.1.2 or later.
+min_coverage: 0.01
 slos:
   paths: [slos]
 postmortems:
@@ -105,3 +110,6 @@ gaps:
     - source: pipelines
       match: sets labels tvt doesn't place a removal around
       reason: seeded rewrites (instance_pod in Alloy, deployment.environment in the Collector); tvt holds those removals
+    - source: pipelines
+      match: opsmk-telemetrygen
+      reason: not tvt-lab's, a load generator outside this repo writes to the lab's Loki, so no pipeline here can claim it

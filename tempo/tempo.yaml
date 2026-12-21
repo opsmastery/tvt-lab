@@ -1,7 +1,8 @@
-# Tempo: the lab's trace backend, single binary, local storage. It holds only
-# the traces the otelcol `traces/claude` pipeline sends (Claude Code's own
-# spans, see the README); the synthetic coding agent's spans still go to the
-# nop exporter, so ground truth for otelcol-agent is unchanged.
+# Tempo: the lab's trace backend, single binary, local storage. It holds the
+# traces the otelcol `traces/claude` pipeline sends (Claude Code's own spans,
+# see the README) and a copy of the shop's request spans (TEMPO_TRACES_URL).
+# The synthetic coding agent's spans still go to the nop exporter, and Tempo
+# is neither scraped nor shipped to Loki, so ground truth is unchanged.
 stream_over_http_enabled: true
 
 server:
@@ -14,6 +15,9 @@ distributor:
       protocols:
         grpc:
           endpoint: 0.0.0.0:4317
+        # The shop's copy of its request spans (TEMPO_TRACES_URL).
+        http:
+          endpoint: 0.0.0.0:4318
 
 ingester:
   max_block_duration: 5m

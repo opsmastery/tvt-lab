@@ -11,6 +11,8 @@ ground-truth.yaml:
              plus absent() alert: returns nothing while the sync runs)
   declared:  shop_checkout_attempts_total (read only by the Sloth SLO in slos/),
              shop_payment_gateway_retries_total (read only by a runbook step)
+  guarded:   shop_login_attempts_total, shop_fulfillment_queue_age_seconds
+             (never read; held by tvt's security-signal guard, by name)
   stale:     shop_legacy_* (on a dashboard nobody views)
   waste:     shop_cache_* (30 gauges x 16 shards), shop_feature_flag_evaluations_total,
              shop_cache_hits/requests_total (feed only an unused recording rule)
@@ -102,6 +104,10 @@ RECONCILER_ERROR_LINE = "reconcile failed: ledger upstream unavailable, will ret
 
 # OTLP/HTTP traces endpoint (Alloy's otelcol.receiver.otlp); empty: no traces.
 OTLP_TRACES_URL = os.environ.get("OTLP_TRACES_URL", "")
+# A copy of the same spans, straight to Tempo (OTLP/HTTP), for trace queries
+# (Incident Replay Bench captures). Not a pipeline and not a seed: Tempo is
+# neither scraped nor shipped to Loki. Empty: no copy.
+TEMPO_TRACES_URL = os.environ.get("TEMPO_TRACES_URL", "")
 CUSTOMERS = [f"c-{n:04d}" for n in range(int(os.environ.get("CUSTOMERS", "500")))]
 
 ROUTES = ["/", "/products", "/product/:id", "/cart", "/checkout", "/search", "/account"]
@@ -158,6 +164,16 @@ inventory_sync.set(time.time())
 revenue = Counter("shop_revenue_dollars", "Revenue booked, by currency.", ["currency"])
 # Renamed by Alloy to shop_search_requests_total (tvt S7 item 9).
 search_queries = Counter("shop_search_queries", "Search queries, by whether they found anything.", ["outcome"])
+
+# --- security-signal guard (tvt #247) ---------------------------------------
+# Never read: no rule, dashboard, runbook or query names either. tvt must ask
+# the owner (dormant_confirm) by name alone: an authorization outcome and a
+# queue's age matter on the day someone asks who got in or why work stalled.
+# Neither name has an error, latency, saturation or queue-depth word, so only
+# the guard holds them.
+login_attempts = Counter("shop_login_attempts", "Login attempts, by outcome.", ["outcome"])
+fulfillment_queue_age = Gauge(
+    "shop_fulfillment_queue_age_seconds", "Age of the oldest order waiting for fulfillment.")
 
 # --- stale dashboard ------------------------------------------------------
 legacy_queue = Gauge("shop_legacy_queue_depth", "Legacy batch queue depth.")
@@ -223,9 +239,10 @@ tracer = None
 
 
 def init_tracing():
-    """Spans over OTLP/HTTP to OTLP_TRACES_URL, batched; none when unset."""
+    """Spans over OTLP/HTTP to OTLP_TRACES_URL and TEMPO_TRACES_URL, batched; none when both are unset."""
     global tracer
-    if not OTLP_TRACES_URL:
+    endpoints = [url for url in (OTLP_TRACES_URL, TEMPO_TRACES_URL) if url]
+    if not endpoints:
         return
     from opentelemetry import trace
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -234,7 +251,8 @@ def init_tracing():
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
     provider = TracerProvider(resource=Resource.create({"service.name": "shop"}))
-    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=OTLP_TRACES_URL)))
+    for url in endpoints:
+        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=url)))
     trace.set_tracer_provider(provider)
     tracer = trace.get_tracer("tvt-lab-shop")
 
@@ -385,6 +403,8 @@ def background_gauges():
             inventory_sync.set(time.time())
         for currency in ("usd", "eur"):
             revenue.labels(currency).inc(max(0, random.gauss(120, 40)))
+        login_attempts.labels(random.choices(("success", "denied", "locked"), weights=(94, 5, 1))[0]).inc()
+        fulfillment_queue_age.set(max(0, random.gauss(45, 15)))
         legacy_queue.set(max(0, random.gauss(300, 50)))
         legacy_batch.set(max(1, random.gauss(42, 5)))
         for g in cache_gauges.values():

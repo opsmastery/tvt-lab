@@ -14,9 +14,9 @@ A Podman-based Grafana stack seeded with **known telemetry waste** and **known d
 | shop | 8080 | Seeded Python app: used, alert-only, stale and wasted metrics, plus info/debug/audit logs |
 | Fluent Bit 5.2 | | Tails the shop's debug log file and ships it to Loki: the lab's second log pipeline (tvt S7) |
 | OTel Collector 0.165 | 4317, 4318 | Receives the synthetic coding agent's OTLP: metrics to Prometheus, logs to Loki, traces to nop (tvt S7). Ports 4317 (gRPC) and 4318 (HTTP) are a separate `otlp/claude` receiver for Claude Code's traces, published on all interfaces |
-| Tempo 2.10 | 3200 | Trace backend for Claude Code's spans (`traces/claude` pipeline), 7 days of local storage, Tempo datasource in Grafana. Not scraped, so it adds nothing to the ground truth |
 | genai-agent | | Synthetic coding-agent telemetry on the GenAI conventions, every content flag on; all made up (tvt S7) |
 | viewer | | Replays Shop Overview panel queries through Grafana with dashboard/panel headers, plus occasional ad hoc queries |
+| Tempo 2.10 | 3200 | Trace backend for Claude Code's own spans (otelcol `traces/claude`, OTLP on host ports 4317/4318) and a copy of the shop's request spans (`TEMPO_TRACES_URL`). Not scraped, not shipped to Loki: no series or streams in ground truth |
 | Mimir 2.16 | 9009 | Optional (`make up-mimir`): remote-write target, cardinality API, query-frontend logging |
 
 ## Run it
@@ -68,6 +68,7 @@ For the Grafana API, create a Viewer service account under **Administration → 
 See [`ground-truth.yaml`](ground-truth.yaml). In short:
 
 - **Hard keeps:** `shop_http_requests_total` (error-rate alert), histogram buckets that feed a latency alert through a recording rule, the alert-only `shop_payment_queue_depth`, the audit log stream (Loki alert), `shop_order_export_lag_seconds`, which only a **Grafana-managed** alert reads (`grafana/provisioning/alerting/`; the Prometheus rules API can't see it), `shop_inventory_sync_last_success_timestamp_seconds`, read only by a staleness-plus-`absent()` alert that returns nothing while the sync runs (`INVENTORY_SYNC=stale` or `missing` on the shop makes it fire), `shop_checkout_attempts_total`, read only by the Sloth SLO in `slos/`, and `shop_payment_gateway_retries_total`, read only by a query step in `runbooks/payment-queue-backlog.md`.
+- **Dormant by name:** never-read metrics that tvt must ask the owner about, not drop: error, latency, saturation and queue-depth signals, plus the security-signal guard's two seeds, `shop_login_attempts_total` (an authorization outcome) and `shop_fulfillment_queue_age_seconds` (a queue's age).
 - **Used:** the Shop Overview panels, plus one ad hoc node-memory query.
 - **The /healthz scenario:** a simulated fleet of probers hits `/healthz` 30 times a second. Pass rate is tracked in metrics (panel 7), and every successful check is also logged into the same info stream as real traffic, where it makes up about 64% of the bytes. tvt should report that pattern with its cost and hand the line-level cut to [zeroreads](https://github.com/Bisman-Singh/zeroreads), not drop or reroute the stream. zeroreads can be pointed at the lab to prove the cut; panel 8 (log lines per second) is the value change it should respect. Loki's pattern ingester is on, so `curl -G localhost:3100/loki/api/v1/patterns --data-urlencode 'query={app="shop", component="api"}' --data-urlencode "start=$(date -v-1H +%s)"` shows the patterns.
 - **Waste:** 960 `shop_cache_*` series, high-cardinality feature-flag counters, `_created` series, a recording rule nobody uses, most node-exporter metrics, the `user_id` label on cart operations, and the debug log stream (about 88% of log bytes).
@@ -88,6 +89,18 @@ export OTEL_EXPORTER_OTLP_ENDPOINT=http://<lab-host>:4318
 
 Metrics and logs are off on purpose: they would add `claude_code_*` series and a log stream that `ground-truth.yaml` knows nothing about. The receiver is unauthenticated OTLP on `0.0.0.0` (with Grafana on 3000, the only published ports that are not loopback): use it on a trusted network, or change the binding in `compose.yaml` to `127.0.0.1` and tunnel `ssh -L 4318:localhost:4318`. The synthetic agent's receiver (container port 4318) is not published, and its spans still go to nop.
 
+## Dynatrace seed
+
+[`dynatrace/`](dynatrace/) is separate from the Podman stack. `dynatrace/seed.sh` seeds a Dynatrace SaaS test tenant with read and unread metrics and logs, and `dynatrace/ground-truth.yaml` lists what tvt should conclude about them. It writes to the tenant, so it needs its own write token. See [`dynatrace/README.md`](dynatrace/README.md).
+
 ## Versions
 
 Images are pinned in `compose.yaml` and `Makefile`. Bump them together.
+
+## Vendor parity rule
+
+The opsmastery tools share one list of supported observability vendors. When an adapter in any opsmastery tool gets a new vendor, every other opsmastery tool with vendor adapters is updated in the same pass: code, specs, docs, tests, vendor lists, and README or support matrices.
+
+- tvt-lab has no vendor adapters. It runs the self-hosted backends tvt reads, one folder per backend. When tvt gains a backend that can be self-hosted, add it here with seeded waste and seeded readers. SaaS-only vendors are exempt: tvt tests them against recorded fixtures.
+- If a vendor does not apply to this tool, the docs say so, with the reason, in the same pass. "Not yet" is not a reason.
+- A PR that adds a vendor links the matching PRs in the other opsmastery repos.

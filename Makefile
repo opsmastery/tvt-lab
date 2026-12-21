@@ -115,3 +115,7 @@ autostart:
 autostart-off:
 	-launchctl bootout gui/$$(id -u)/com.opsmastery.podman-machine
 	rm -f ~/Library/LaunchAgents/$(PLIST)
+
+.PHONY: ci
+ci:
+	./scripts/ci.sh
