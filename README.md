@@ -73,6 +73,10 @@ See [`ground-truth.yaml`](ground-truth.yaml). In short:
 - **The /healthz scenario:** a simulated fleet of probers hits `/healthz` 30 times a second. Pass rate is tracked in metrics (panel 7), and every successful check is also logged into the same info stream as real traffic, where it makes up about 64% of the bytes. tvt should report that pattern with its cost and hand the line-level cut to [zeroreads](https://github.com/Bisman-Singh/zeroreads), not drop or reroute the stream. zeroreads can be pointed at the lab to prove the cut; panel 8 (log lines per second) is the value change it should respect. Loki's pattern ingester is on, so `curl -G localhost:3100/loki/api/v1/patterns --data-urlencode 'query={app="shop", component="api"}' --data-urlencode "start=$(date -v-1H +%s)"` shows the patterns.
 - **Waste:** 960 `shop_cache_*` series, high-cardinality feature-flag counters, `_created` series, a recording rule nobody uses, most node-exporter metrics, the `user_id` label on cart operations, and the debug log stream (about 88% of log bytes).
 
+## Dynatrace seed
+
+[`dynatrace/`](dynatrace/) is separate from the Podman stack. `dynatrace/seed.sh` seeds a Dynatrace SaaS test tenant with read and unread metrics and logs, and `dynatrace/ground-truth.yaml` lists what tvt should conclude about them. It writes to the tenant, so it needs its own write token. See [`dynatrace/README.md`](dynatrace/README.md).
+
 ## Versions
 
 Images are pinned in `compose.yaml` and `Makefile`. Bump them together.
