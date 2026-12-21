@@ -80,3 +80,11 @@ See [`ground-truth.yaml`](ground-truth.yaml). In short:
 ## Versions
 
 Images are pinned in `compose.yaml` and `Makefile`. Bump them together.
+
+## Vendor parity rule
+
+The opsmastery tools share one list of supported observability vendors. When an adapter in any opsmastery tool gets a new vendor, every other opsmastery tool with vendor adapters is updated in the same pass: code, specs, docs, tests, vendor lists, and README or support matrices.
+
+- tvt-lab has no vendor adapters. It runs the self-hosted backends tvt reads, one folder per backend. When tvt gains a backend that can be self-hosted, add it here with seeded waste and seeded readers. SaaS-only vendors are exempt: tvt tests them against recorded fixtures.
+- If a vendor does not apply to this tool, the docs say so, with the reason, in the same pass. "Not yet" is not a reason.
+- A PR that adds a vendor links the matching PRs in the other opsmastery repos.
