@@ -99,8 +99,8 @@ Images are pinned in `compose.yaml` and `Makefile`. Bump them together.
 
 ## Vendor parity rule
 
-The opsmastery tools share one list of supported observability vendors. When an adapter in any opsmastery tool gets a new vendor, every other opsmastery tool with vendor adapters is updated in the same pass: code, specs, docs, tests, vendor lists, and README or support matrices.
+The opsmastery tools in active development share one list of supported observability vendors. When an adapter in one of them gets a new vendor, the others with vendor adapters are updated in the same pass: code, specs, docs, tests, vendor lists, and README or support matrices. Tools that are not in active development are not part of the pass.
 
 - tvt-lab has no vendor adapters. It runs the self-hosted backends tvt reads, one folder per backend. When tvt gains a backend that can be self-hosted, add it here with seeded waste and seeded readers. SaaS-only vendors are exempt: tvt tests them against recorded fixtures.
-- If a vendor does not apply to this tool, the docs say so, with the reason, in the same pass. "Not yet" is not a reason.
-- A PR that adds a vendor links the matching PRs in the other opsmastery repos.
+- If a vendor does not apply to a tool in the pass, its docs say so, with the reason. "Not yet" is not a reason.
+- A PR that adds a vendor links the matching PRs in the other repos in the pass.
