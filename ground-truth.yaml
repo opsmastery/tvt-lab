@@ -643,6 +643,22 @@ dashboards:
   alertmanager-health:
     title: Alertmanager Health
     viewed: true
+  # Claude Code's own traces (README, "Claude Code traces"). They read only the
+  # Tempo datasource, so no signal's class changes. A person views them, not the
+  # viewer service: open each one before a fixture capture or a live e2e run.
+  # tvt doesn't parse Tempo, so it reports their queries as a datasources gap.
+  claude-code-overview:
+    title: "Claude Code: Spend and usage"
+    viewed: true
+  claude-code-requests:
+    title: "Claude Code: Request health"
+    viewed: true
+  claude-code-tools:
+    title: "Claude Code: Tools and approvals"
+    viewed: true
+  claude-code-session:
+    title: "Claude Code: Session detail"
+    viewed: true
 
 # Only with the mimir profile (make up-mimir): what a scan of Mimir
 # (tvt scan --mimir) adds on top of the sections above. The one-shot
