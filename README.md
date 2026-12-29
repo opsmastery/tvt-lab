@@ -49,6 +49,14 @@ tvt scan --grafana http://localhost:3000 --prom http://localhost:9090 --loki htt
 # Mimir profile: --mimir http://localhost:9009 --mimir-query-log lab-logs/mimir.log instead of --prom
 ```
 
+Grafana starts as `admin`/`admin` and is reachable from your network, so change the password. The viewer service signs in too, so first put the new login in `.env`, in single quotes:
+
+```sh
+GRAFANA_AUTH='admin:<new password>'
+```
+
+Then change the password in Grafana (**Profile → Change password**) and run `make up` to restart the viewer with it. `make check-live` doesn't read `.env`: pass it a service-account token as `GRAFANA_TOKEN`. `make reset` deletes Grafana's data, which brings back `admin`/`admin`.
+
 For the Grafana API, create a Viewer service account under **Administration → Users and access → Service accounts** and export its token as `TVT_GRAFANA_TOKEN`.
 
 ## Where the usage evidence lives (Phase 0 spikes)
