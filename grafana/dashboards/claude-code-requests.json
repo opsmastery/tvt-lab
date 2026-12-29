@@ -94,7 +94,7 @@
       "tags": [
         "claude-code"
       ],
-      "asDropdown": false,
+      "asDropdown": true,
       "includeVars": false,
       "keepTime": true,
       "title": "Claude Code",
@@ -125,7 +125,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\"} | select(span.model, resource.host.name, resource.service.name, span.session.id, span.cost_usd, span.input_tokens, span.output_tokens, span.cache_read_tokens, span.cache_creation_tokens, span.gen_ai.usage.input_tokens, span.duration_ms, span.ttft_ms, span.effort, span.query_source_safe)",
+          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\"} | by(span:id) | select(span.model, resource.host.name, resource.service.name, span.session.id, span.cost_usd, span.input_tokens, span.output_tokens, span.cache_read_tokens, span.cache_creation_tokens, span.gen_ai.usage.input_tokens, span.duration_ms, span.ttft_ms, span.effort, span.query_source_safe, span.cache_outcome, span.stop_reason, span.gen_ai.conversation.compacted, resource.service.version, span.success, span.attempt, span.status_code, span.error_class, span.error)",
           "tableType": "spans",
           "limit": 5000,
           "spss": 100,
@@ -180,22 +180,18 @@
         "h": 4
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.success=false} | select(span.model, resource.host.name, span.session.id, span.status_code, span.error_class, span.error, span.attempt, span.duration_ms)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -207,6 +203,24 @@
               {
                 "targetField": "duration_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "exclude",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -265,22 +279,18 @@
         "h": 4
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.attempt>1} | select(span.model, span.duration_ms)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -292,6 +302,28 @@
               {
                 "targetField": "duration_ms",
                 "destinationType": "number"
+              },
+              {
+                "targetField": "attempt",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "attempt",
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": 1
+                  }
+                }
               }
             ]
           }
@@ -350,22 +382,18 @@
         "h": 4
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.success=true} | select(span.model, resource.host.name, resource.service.name, span.session.id, span.cost_usd, span.input_tokens, span.output_tokens, span.cache_read_tokens, span.cache_creation_tokens, span.gen_ai.usage.input_tokens, span.duration_ms, span.ttft_ms, span.effort, span.query_source_safe)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -377,6 +405,24 @@
               {
                 "targetField": "ttft_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -431,22 +477,18 @@
         "h": 4
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.success=true} | select(span.model, resource.host.name, resource.service.name, span.session.id, span.cost_usd, span.input_tokens, span.output_tokens, span.cache_read_tokens, span.cache_creation_tokens, span.gen_ai.usage.input_tokens, span.duration_ms, span.ttft_ms, span.effort, span.query_source_safe)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -458,6 +500,24 @@
               {
                 "targetField": "ttft_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -512,22 +572,18 @@
         "h": 4
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.success=true} | select(span.model, resource.host.name, resource.service.name, span.session.id, span.cost_usd, span.input_tokens, span.output_tokens, span.cache_read_tokens, span.cache_creation_tokens, span.gen_ai.usage.input_tokens, span.duration_ms, span.ttft_ms, span.effort, span.query_source_safe)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -539,6 +595,24 @@
               {
                 "targetField": "duration_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -593,22 +667,18 @@
         "h": 8
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.success=true} | select(span.model, resource.host.name, resource.service.name, span.session.id, span.cost_usd, span.input_tokens, span.output_tokens, span.cache_read_tokens, span.cache_creation_tokens, span.gen_ai.usage.input_tokens, span.duration_ms, span.ttft_ms, span.effort, span.query_source_safe)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -620,6 +690,24 @@
               {
                 "targetField": "ttft_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -698,22 +786,18 @@
         "h": 8
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.success=true} | select(span.model, resource.host.name, resource.service.name, span.session.id, span.cost_usd, span.input_tokens, span.output_tokens, span.cache_read_tokens, span.cache_creation_tokens, span.gen_ai.usage.input_tokens, span.duration_ms, span.ttft_ms, span.effort, span.query_source_safe)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -725,6 +809,24 @@
               {
                 "targetField": "duration_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -803,22 +905,18 @@
         "h": 6
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.success=true} | select(span.model, resource.host.name, resource.service.name, span.session.id, span.cost_usd, span.input_tokens, span.output_tokens, span.cache_read_tokens, span.cache_creation_tokens, span.gen_ai.usage.input_tokens, span.duration_ms, span.ttft_ms, span.effort, span.query_source_safe)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -838,6 +936,24 @@
               {
                 "targetField": "output_tokens",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -1085,22 +1201,18 @@
         "h": 8
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.success=false} | select(span.model, resource.host.name, span.session.id, span.status_code, span.error_class, span.error, span.attempt, span.duration_ms)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -1112,6 +1224,24 @@
               {
                 "targetField": "duration_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "exclude",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -1412,22 +1542,18 @@
         "h": 9
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.llm_request\" && resource.host.name=~\"${host:pipe}\" && span.model=~\"${model:pipe}\" && span.success=true} | select(span.model, resource.host.name, resource.service.name, span.session.id, span.cost_usd, span.input_tokens, span.output_tokens, span.cache_read_tokens, span.cache_creation_tokens, span.gen_ai.usage.input_tokens, span.duration_ms, span.ttft_ms, span.effort, span.query_source_safe)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -1451,6 +1577,24 @@
               {
                 "targetField": "output_tokens",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }

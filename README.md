@@ -6,7 +6,7 @@ A Podman-based Grafana stack seeded with **known telemetry waste** and **known d
 
 | Service | Port | Role |
 | --- | --- | --- |
-| Grafana 12 (OSS) | 3000 | *Shop Overview* (viewed), *Legacy Queue* (never viewed), *Alertmanager Health* (viewed) and four *Claude Code* dashboards on Tempo (below) |
+| Grafana 12 (OSS) | 3000 | *Shop Overview* (viewed), *Legacy Queue* (never viewed), *Alertmanager Health* (viewed) and ten *Claude Code* dashboards on Tempo (below) |
 | Prometheus 3.5 | 9090 | 10s scrapes, query log on, recording and alerting rules |
 | Loki 3.5 | 3100 | Shop log streams, a ruler alert on the audit stream, volume API on |
 | Alertmanager | 9093 | Receives alerts, routes them nowhere |
@@ -89,7 +89,12 @@ export OTEL_EXPORTER_OTLP_ENDPOINT=http://<lab-host>:4318
 
 Metrics and logs are off on purpose: they would add `claude_code_*` series and a log stream that `ground-truth.yaml` knows nothing about. The receiver is unauthenticated OTLP on `0.0.0.0` (with Grafana on 3000, the only published ports that are not loopback): use it on a trusted network, or change the binding in `compose.yaml` to `127.0.0.1` and tunnel `ssh -L 4318:localhost:4318`. The synthetic agent's receiver (container port 4318) is not published, and its spans still go to nop.
 
-Four dashboards read these traces, from the CLI (`service.name` `claude-code`) and the desktop app (`claude-code-desktop`): *Spend and usage*, *Request health*, *Tools and approvals* and *Session detail*. They match on span name, compute everything in Grafana from trace searches, and query only Tempo. Tempo returns at most 100 matching spans per trace, so a panel on the first and third shows when totals are undercounted. Expanding a span shows the account email and IDs.
+Ten dashboards read these traces, from the CLI (`service.name` `claude-code`) and the desktop app (`claude-code-desktop`). They match on span name, compute everything in Grafana from trace searches, and query only Tempo. Expanding a span shows the account email and IDs.
+
+- What happened: *Spend and usage*, *Request health*, *Tools and approvals*, *Session detail*.
+- Where to save: *Cache restarts* (requests that write the whole context to cache again), *Starting weight* (context and cost before any work), *Right-size* (Fable spend at Opus 5.6 rates), *Tool output weight* (what tool results add to the context), *Spend pace* (spend per active hour) and *Busywork* (plan updates, sleeps, failures, background requests).
+
+Two things to keep when editing their queries. `| by(span:id)` comes before `select`: without it, Tempo's search drops spans of a trace stored in several blocks and returns at most 100 per trace, so totals come out low. It is slow, so panels that need the same spans reuse one query through the `-- Dashboard --` datasource.
 
 tvt reads a query on a datasource it doesn't parse as PromQL. A bare `$variable`, or a Tempo label-values variable, then looks like a reader of every metric. The dashboards' variables (`query.query`) and trace panel (`expr`) therefore carry a placeholder text that Grafana ignores: keep it when editing them.
 
