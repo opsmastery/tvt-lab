@@ -61,7 +61,7 @@
       "tags": [
         "claude-code"
       ],
-      "asDropdown": false,
+      "asDropdown": true,
       "includeVars": false,
       "keepTime": true,
       "title": "Claude Code",
@@ -92,7 +92,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{name=\"claude_code.tool\" && resource.host.name=~\"${host:pipe}\"} | select(span.tool_name, span.duration_ms, span.bash_argv0, span.session.id, resource.host.name)",
+          "query": "{name=\"claude_code.tool\" && resource.host.name=~\"${host:pipe}\"} | by(span:id) | select(span.tool_name, span.duration_ms, span.bash_argv0, span.session.id, resource.host.name)",
           "tableType": "spans",
           "limit": 5000,
           "spss": 100,
@@ -159,7 +159,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{name=\"claude_code.tool.execution\" && resource.host.name=~\"${host:pipe}\" && span.success=false} | select(span.tool_name, span.error, span.duration_ms, span.session.id, resource.host.name)",
+          "query": "{name=\"claude_code.tool.execution\" && resource.host.name=~\"${host:pipe}\"} | by(span:id) | select(span.tool_name, span.success, span.error, span.duration_ms, span.session.id, resource.host.name)",
           "tableType": "spans",
           "limit": 5000,
           "spss": 100,
@@ -175,6 +175,24 @@
               {
                 "targetField": "duration_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "exclude",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -245,7 +263,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{name=\"claude_code.tool.blocked_on_user\" && resource.host.name=~\"${host:pipe}\" && span.decision=\"reject\"} | select(span.tool_name, span.decision, span.source, span.duration_ms, span.session.id, resource.host.name)",
+          "query": "{name=\"claude_code.tool.blocked_on_user\" && resource.host.name=~\"${host:pipe}\"} | by(span:id) | select(span.tool_name, span.decision, span.source, span.duration_ms, span.session.id, resource.host.name)",
           "tableType": "spans",
           "limit": 5000,
           "spss": 100,
@@ -261,6 +279,24 @@
               {
                 "targetField": "duration_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "decision",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^reject$"
+                  }
+                }
               }
             ]
           }
@@ -320,22 +356,18 @@
       },
       "description": "Total time calls spent in the permission step, whether you or a rule or mode decided. The table below splits it by who decided.",
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool.blocked_on_user\" && resource.host.name=~\"${host:pipe}\"} | select(span.tool_name, span.decision, span.source, span.duration_ms, span.session.id, resource.host.name)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 3,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -393,31 +425,26 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Is anything undercounted?",
+      "title": "Different tools used",
       "gridPos": {
         "x": 19,
         "y": 0,
         "w": 5,
         "h": 4
       },
-      "description": "Traces (usually one per prompt) with more than 100 tool calls. Tempo returns only 100 per trace, so counts here miss the rest. 0 means they are complete.",
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool\" && resource.host.name=~\"${host:pipe}\"} | count() > 100",
-          "tableType": "traces",
-          "limit": 100,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "fieldConfig": {
@@ -431,38 +458,21 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "text",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
               }
             ]
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Duration"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "none"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
           "values": false,
           "calcs": [
-            "count"
+            "distinctCount"
           ],
-          "fields": "/^Duration$/"
+          "fields": "/^tool_name$/"
         },
         "colorMode": "value",
         "graphMode": "none",
@@ -485,22 +495,18 @@
         "h": 10
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool\" && resource.host.name=~\"${host:pipe}\"} | select(span.tool_name, span.duration_ms, span.bash_argv0, span.session.id, resource.host.name)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -610,25 +616,39 @@
         "h": 10
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool.execution\" && resource.host.name=~\"${host:pipe}\" && span.success=false} | select(span.tool_name, span.error, span.duration_ms, span.session.id, resource.host.name)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 2,
+          "withTransforms": false
         }
       ],
       "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "exclude",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
+              }
+            ]
+          }
+        },
         {
           "id": "groupBy",
           "options": {
@@ -737,25 +757,37 @@
       },
       "description": "First program of each Bash command, so \"cd x && make\" counts as cd. Arguments are not recorded.",
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool\" && resource.host.name=~\"${host:pipe}\" && span.bash_argv0!=nil} | select(span.tool_name, span.duration_ms, span.bash_argv0, span.session.id, resource.host.name)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 1,
+          "withTransforms": false
         }
       ],
       "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "bash_argv0",
+                "config": {
+                  "id": "isNotNull",
+                  "options": {}
+                }
+              }
+            ]
+          }
+        },
         {
           "id": "groupBy",
           "options": {
@@ -863,22 +895,18 @@
       },
       "description": "Execution only, without time waiting for approval.",
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool.execution\" && resource.host.name=~\"${host:pipe}\"} | select(span.tool_name, span.duration_ms)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 2,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -1168,22 +1196,18 @@
       },
       "description": "Decided by config means a permission rule or mode, not a person.",
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool.blocked_on_user\" && resource.host.name=~\"${host:pipe}\"} | select(span.tool_name, span.decision, span.source, span.duration_ms, span.session.id, resource.host.name)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 3,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -1454,22 +1478,18 @@
         "h": 8
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool.execution\" && resource.host.name=~\"${host:pipe}\" && span.success=false} | select(span.tool_name, span.error, span.duration_ms, span.session.id, resource.host.name)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 2,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -1481,6 +1501,24 @@
               {
                 "targetField": "duration_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "exclude",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "success",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^true$"
+                  }
+                }
               }
             ]
           }
@@ -1769,22 +1807,18 @@
       },
       "description": "Decided by config means an automatic check took this long. Anything else is a prompt that waited for a person.",
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool.blocked_on_user\" && resource.host.name=~\"${host:pipe}\" && span.duration_ms>1000} | select(span.tool_name, span.decision, span.source, span.duration_ms, span.session.id, resource.host.name)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 3,
+          "withTransforms": false
         }
       ],
       "transformations": [
@@ -1796,6 +1830,24 @@
               {
                 "targetField": "duration_ms",
                 "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "duration_ms",
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": 1000
+                  }
+                }
               }
             ]
           }
@@ -2083,25 +2135,39 @@
         "h": 8
       },
       "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
+        "type": "datasource",
+        "uid": "-- Dashboard --"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
+            "type": "datasource",
+            "uid": "-- Dashboard --"
           },
-          "queryType": "traceql",
-          "query": "{name=\"claude_code.tool.blocked_on_user\" && resource.host.name=~\"${host:pipe}\" && span.decision=\"reject\"} | select(span.tool_name, span.decision, span.source, span.duration_ms, span.session.id, resource.host.name)",
-          "tableType": "spans",
-          "limit": 5000,
-          "spss": 100,
-          "filters": []
+          "panelId": 3,
+          "withTransforms": false
         }
       ],
       "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "decision",
+                "config": {
+                  "id": "regex",
+                  "options": {
+                    "value": "^reject$"
+                  }
+                }
+              }
+            ]
+          }
+        },
         {
           "id": "sortBy",
           "options": {

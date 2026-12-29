@@ -659,6 +659,24 @@ dashboards:
   claude-code-session:
     title: "Claude Code: Session detail"
     viewed: true
+  claude-code-cache:
+    title: "Claude Code: Cache restarts"
+    viewed: true
+  claude-code-start:
+    title: "Claude Code: Starting weight"
+    viewed: true
+  claude-code-rightsize:
+    title: "Claude Code: Right-size"
+    viewed: true
+  claude-code-toolweight:
+    title: "Claude Code: Tool output weight"
+    viewed: true
+  claude-code-pace:
+    title: "Claude Code: Spend pace"
+    viewed: true
+  claude-code-busywork:
+    title: "Claude Code: Busywork"
+    viewed: true
 
 # Only with the mimir profile (make up-mimir): what a scan of Mimir
 # (tvt scan --mimir) adds on top of the sections above. The one-shot
