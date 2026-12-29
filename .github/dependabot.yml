@@ -1,0 +1,11 @@
+# Container images are pinned in compose.yaml and the Makefile and are bumped
+# together by hand (see Versions in the README), so they are not listed here.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /shop
+    schedule:
+      interval: weekly
+    groups:
+      pip:
+        patterns: ["*"]
