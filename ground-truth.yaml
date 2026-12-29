@@ -331,6 +331,18 @@ rules:
     kind: alert
     class: hard_keep
     why: Grafana-managed alert on {app="shop", component="api", level="error"}, every 30s
+  Claude Code spend pace:
+    source: grafana
+    group: claude-code-alerts
+    kind: alert
+    class: hard_keep
+    why: Grafana-managed alert on Claude Code's traces in Tempo (sum of cost_usd over an hour); reads no metric or log stream
+  Claude Code heavy start:
+    source: grafana
+    group: claude-code-alerts
+    kind: alert
+    class: hard_keep
+    why: Grafana-managed alert on Claude Code's traces in Tempo (largest uncached request in 10 minutes); reads no metric or log stream
   shop:checkout_errors:count5m:
     source: loki
     group: shop-checkout-recording
