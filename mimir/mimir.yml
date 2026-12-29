@@ -35,6 +35,11 @@ store_gateway:
 limits:
   # Enables the cardinality analysis API (label names/values per metric).
   cardinality_analysis_enabled: true
+  # After a restart Prometheus sends its backlog in one burst, and it drops
+  # samples Mimir rejects with 429 instead of retrying them. The defaults
+  # (10000/s, burst 200000) lost samples after a 5-second stop on Dec 29, 2026.
+  ingestion_rate: 100000
+  ingestion_burst_size: 5000000
 
 frontend:
   # Spike 2: a negative value logs every query, not just slow ones.

@@ -283,7 +283,7 @@ services:
     restart: unless-stopped
 
   mimir:
-    image: docker.io/grafana/mimir:2.16.0
+    image: docker.io/grafana/mimir:3.2.8
     profiles: [mimir]
     command: ["-config.file=/etc/mimir/mimir.yml"]
     ports: ["127.0.0.1:9009:9009"]
