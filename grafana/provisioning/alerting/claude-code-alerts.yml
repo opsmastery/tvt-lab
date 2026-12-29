@@ -1,0 +1,127 @@
+# Alerts on Claude Code's own traces (README, "Claude Code traces"), sent to ntfy.
+#
+# They read only the Tempo datasource, through TraceQL metrics, which need the
+# metrics_generator in tempo/tempo.yaml. Each rule names its receiver, so the
+# default notification policy, and with it the shop's seeded rules, is unchanged.
+#
+# tvt reads a rule on a datasource it doesn't parse as using every metric. expr is a
+# placeholder that names no metric and that Tempo ignores: keep it.
+#
+# The ntfy address is a secret (whoever knows it can read and send): it is in the
+# file named by CLAUDE_NTFY_URL_FILE in .env, never here. See the README.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: claude-code-ntfy
+    receivers:
+      - type: webhook
+        uid: claude-code-ntfy
+        disableResolveMessage: true
+        settings:
+          url: $__file{/etc/grafana-ntfy-url}
+          httpMethod: POST
+          title: "Claude Code"
+          message: "{{ range .Alerts.Firing }}{{ .Annotations.summary }}{{ end }}"
+
+groups:
+  - orgId: 1
+    name: claude-code-alerts
+    folder: tvt-lab
+    interval: 1m
+    rules:
+      - uid: claude-code-spend-pace
+        title: "Claude Code spend pace"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: tempo
+            model:
+              refId: A
+              queryType: traceql
+              expr: vector(0)
+              metricsQueryType: instant
+              query: '{name="claude_code.llm_request"} | sum_over_time(span.cost_usd)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [10]
+        for: 0s
+        noDataState: OK       # no Claude Code use is not a problem
+        execErrState: OK      # a Tempo restart shouldn't send an alert
+        labels:
+          severity: warning
+          team: claude-code
+        annotations:
+          summary: "Claude Code spent over 10 USD in the last hour. See the Spend pace dashboard."
+          __dashboardUid__: claude-code-pace
+          __panelId__: "1"
+        notification_settings:
+          receiver: claude-code-ntfy
+          group_wait: 10s
+          group_interval: 5m
+          repeat_interval: 4h
+      # Nothing in cache: the first request of a session, or a reload of an old one.
+      - uid: claude-code-heavy-start
+        title: "Claude Code heavy start"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: tempo
+            model:
+              refId: A
+              queryType: traceql
+              expr: vector(0)
+              metricsQueryType: instant
+              query: '{name="claude_code.llm_request" && span.cache_outcome="cold" && span.gen_ai.usage.input_tokens>200000} | max_over_time(span.gen_ai.usage.input_tokens)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [200000]
+        for: 0s
+        noDataState: OK       # no Claude Code use is not a problem
+        execErrState: OK      # a Tempo restart shouldn't send an alert
+        labels:
+          severity: warning
+          team: claude-code
+        annotations:
+          summary: "A Claude Code session started or reloaded with over 200K tokens and nothing in cache. See the Starting weight dashboard."
+          __dashboardUid__: claude-code-start
+          __panelId__: "1"
+        notification_settings:
+          receiver: claude-code-ntfy
+          group_wait: 10s
+          group_interval: 5m
+          repeat_interval: 4h

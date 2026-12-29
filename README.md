@@ -96,7 +96,11 @@ Ten dashboards read these traces, from the CLI (`service.name` `claude-code`) an
 
 Two things to keep when editing their queries. `| by(span:id)` comes before `select`: without it, Tempo's search drops spans of a trace stored in several blocks and returns at most 100 per trace, so totals come out low. It is slow, so panels that need the same spans reuse one query through the `-- Dashboard --` datasource.
 
-tvt reads a query on a datasource it doesn't parse as PromQL. A bare `$variable`, or a Tempo label-values variable, then looks like a reader of every metric. The dashboards' variables (`query.query`) and trace panel (`expr`) therefore carry a placeholder text that Grafana ignores: keep it when editing them.
+tvt reads a query on a datasource it doesn't parse as PromQL. A bare `$variable`, or a Tempo label-values variable, then looks like a reader of every metric. The dashboards' variables (`query.query`) and trace panel (`expr`) therefore carry a placeholder text that Grafana ignores, and so do the alert queries (`expr`) below: keep it when editing them.
+
+Two Grafana-managed alerts read them too (`grafana/provisioning/alerting/claude-code-alerts.yml`) and send to [ntfy](https://ntfy.sh): *Claude Code spend pace* (over 10 USD in an hour) and *Claude Code heavy start* (a request with nothing in cache and over 200K tokens: a new session, or a reload of an old one). They use TraceQL metrics, which is why `tempo/tempo.yaml` runs the metrics generator with only `local-blocks`: it writes nothing to Prometheus. Compare costs with `0.0`, not `0`: in a metrics query the integer matches no decimal value.
+
+The ntfy address is a secret: whoever knows it can read and send the alerts. Put it, ending in `?template=grafana`, in a file outside the repo with `chmod 600`, and set that file's full path as `CLAUDE_NTFY_URL_FILE` in `.env`. Then run `make up`. Without it the alerts go nowhere. The shop's own alerts never go to ntfy.
 
 ## Dynatrace seed
 

@@ -22,6 +22,34 @@ distributor:
 ingester:
   max_block_duration: 5m
 
+# TraceQL metrics, for the Claude Code alerts in Grafana
+# (grafana/provisioning/alerting/claude-code-alerts.yml). Only local-blocks runs,
+# with no remote_write, so nothing reaches Prometheus and ground truth is unchanged.
+metrics_generator:
+  metrics_ingestion_time_range_slack: 5m
+  processor:
+    local_blocks:
+      filter_server_spans: false    # Claude Code's spans aren't server spans
+      complete_block_timeout: 2h     # longer than query_backend_after
+  storage:
+    path: /var/tempo/generator/wal
+  traces_storage:
+    path: /var/tempo/generator/traces
+    # Spans that start longer ago than this fall out of their block's time range
+    # and stop counting. The default, 2m, would lose long requests.
+    ingestion_time_range_slack: 1h
+
+query_frontend:
+  metrics:
+    # The last 90 minutes come from the generator alone, which covers the
+    # alerts' one-hour window.
+    query_backend_after: 90m
+
+overrides:
+  defaults:
+    metrics_generator:
+      processors: [local-blocks]
+
 compactor:
   compaction:
     block_retention: 168h   # 7 days: enough to look at last week's sessions

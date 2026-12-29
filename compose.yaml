@@ -88,6 +88,8 @@ services:
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      # Where the Claude Code alerts go: a file outside the repo (README).
+      - ${CLAUDE_NTFY_URL_FILE:-./grafana/ntfy-url.example}:/etc/grafana-ntfy-url:ro
       - grafana-data:/var/lib/grafana
     depends_on: [prometheus, loki, tempo]
     restart: unless-stopped
