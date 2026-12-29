@@ -689,6 +689,24 @@ dashboards:
   claude-code-busywork:
     title: "Claude Code: Busywork"
     viewed: true
+  claude-code-time:
+    title: "Claude Code: Where the time goes"
+    viewed: true
+  claude-code-health:
+    title: "Claude Code: Telemetry health"
+    viewed: true
+  claude-code-prompts:
+    title: "Claude Code: Long-running prompts"
+    viewed: true
+  claude-code-short:
+    title: "Claude Code: Short sessions"
+    viewed: true
+  claude-code-releases:
+    title: "Claude Code: Release watch"
+    viewed: true
+  claude-code-thinking:
+    title: "Claude Code: Thinking share"
+    viewed: true
 
 # Only with the mimir profile (make up-mimir): what a scan of Mimir
 # (tvt scan --mimir) adds on top of the sections above. The one-shot
