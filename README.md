@@ -17,7 +17,7 @@ A Podman-based Grafana stack seeded with **known telemetry waste** and **known d
 | genai-agent | | Synthetic coding-agent telemetry on the GenAI conventions, every content flag on; all made up (tvt S7) |
 | viewer | | Replays Shop Overview panel queries through Grafana with dashboard/panel headers, plus occasional ad hoc queries |
 | Tempo 2.10 | 3200 | Trace backend for Claude Code's own spans (otelcol `traces/claude`, OTLP on host ports 4317/4318) and a copy of the shop's request spans (`TEMPO_TRACES_URL`). Not scraped, not shipped to Loki: no series or streams in ground truth |
-| Mimir 2.16 | 9009 | Optional (`make up-mimir`): remote-write target, cardinality API, query-frontend logging |
+| Mimir 3.2 | 9009 | Optional (`make up-mimir`): remote-write target, cardinality API, query-frontend logging |
 
 ## Run it
 
