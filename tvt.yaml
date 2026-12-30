@@ -84,15 +84,15 @@ pipelines:
 gaps:
   acknowledge:
     # Partial coverage only ("covers"): a probe that fails is still a gap.
-    - source: grafana router log
-      match: covers
-      reason: the lab's history starts Nov 8, so the 30-day window fills on Dec 8; remove this entry then
     - source: prometheus query log
       match: covers
       reason: the query log starts Nov 17, when the lab moved to the Mac mini; the window fills on Dec 17; remove this entry then
     - source: loki query log
       match: covers
       reason: the same as the Prometheus query log; remove this entry on Dec 17
+    - source: datasources
+      match: tempo
+      reason: the Claude Code dashboards (tvt-lab 68 to 71) query Tempo, and tvt parses no Tempo query. They read traces only, from the traces/claude pipeline, which is not a seed and which no tvt change touches
     - source: overflow series
       reason: seeded (tvt S6 item 5), the span metrics' cardinality limit; their costs are floors
     - source: assumed references
